@@ -1,26 +1,26 @@
 'use strict';
-/* Whiteboard – Oberfläche.
-   Ein Board ist { id, name, view:{x,y,z}, els:[…] }. Reihenfolge in els = Ebene (hinten → vorne).
-   k ist der Maßstab eines Elements: Was weit herausgezoomt angelegt wird, ist trotzdem lesbar. */
+/* Whiteboard – interface.
+   A board is { id, name, view:{x,y,z}, els:[…] }. The order in els is the layer (back → front).
+   k is the scale of an element: what is added while zoomed far out is still readable. */
 
 const $ = s => document.querySelector(s);
 const view = $('#view'), world = $('#world'), over = $('#over'), bar = $('#bar');
-const COLORS = [['ink', 'Neutral'], ['gelb', 'Gelb'], ['rot', 'Rot'], ['gruen', 'Grün'], ['blau', 'Blau'], ['violett', 'Violett']];
+const COLORS = [['ink', 'Neutral'], ['gelb', 'Yellow'], ['rot', 'Red'], ['gruen', 'Green'], ['blau', 'Blue'], ['violett', 'Purple']];
 const TOOLS = [
-  ['select', 'Auswahl', '<path d="m5 3 11 7-5 1.200L8.500 16z"/>'],
-  ['note', 'Notiz', '<path d="M3.500 3.500h13v8l-5 5h-8zM11.500 16.500v-5h5"/>'],
+  ['select', 'Select', '<path d="m5 3 11 7-5 1.200L8.500 16z"/>'],
+  ['note', 'Note', '<path d="M3.500 3.500h13v8l-5 5h-8zM11.500 16.500v-5h5"/>'],
   ['text', 'Text', '<path d="M4.500 6V4h11v2M10 4v12M7.500 16h5"/>'],
-  ['todo', 'Liste', '<path d="m3 5.500 1.500 1.500L7 4M3 13.500 4.500 15 7 12M10 6h7M10 14h7"/>'],
-  ['pin', 'Nummer', '<circle cx="10" cy="10" r="7"/><path d="M8.500 8 10.500 6.500v7"/>'],
-  ['arrow', 'Pfeil', '<path d="M4 16 16 4M9 4h7v7"/>'],
-  ['rect', 'Rahmen', '<rect x="3" y="4.500" width="14" height="11" rx="1"/>'],
-  ['pen', 'Stift', '<path d="m3.500 16.500 1-4L13 4l3 3-8.500 8.500zM11 6l3 3"/>'],
+  ['todo', 'List', '<path d="m3 5.500 1.500 1.500L7 4M3 13.500 4.500 15 7 12M10 6h7M10 14h7"/>'],
+  ['pin', 'Number', '<circle cx="10" cy="10" r="7"/><path d="M8.500 8 10.500 6.500v7"/>'],
+  ['arrow', 'Arrow', '<path d="M4 16 16 4M9 4h7v7"/>'],
+  ['rect', 'Frame', '<rect x="3" y="4.500" width="14" height="11" rx="1"/>'],
+  ['pen', 'Pen', '<path d="m3.500 16.500 1-4L13 4l3 3-8.500 8.500zM11 6l3 3"/>'],
   ['hl', 'Marker', '<path d="m7 11 6-7 4 3.500-6 7H8zM7 11l-1 2.500 2 1M3 17.500h9"/>'],
-  ['image', 'Bild', '<rect x="3" y="4" width="14" height="12" rx="1"/><circle cx="7" cy="8" r="1.300"/><path d="m3.500 15 4.500-4 3 2.500 3-3 3 3"/>']
+  ['image', 'Picture', '<rect x="3" y="4" width="14" height="12" rx="1"/><circle cx="7" cy="8" r="1.300"/><path d="m3.500 15 4.500-4 3 2.500 3-3 3 3"/>']
 ];
 const SCALED = ['note', 'text', 'todo', 'pin'];
 const EDITABLE = SCALED;
-const CARDS = ['note', 'todo'];   // nehmen Bilder in sich auf (el.imgs = [{src, w, h, t}], t = Text unter dem Bild)
+const CARDS = ['note', 'todo'];   // can hold pictures (el.imgs = [{src, w, h, t}], t = text below the picture)
 
 let board = null, els = [], v = { x: 0, y: 0, z: 1 };
 let sel = new Set(), tool = 'select', editing = null, gesture = null, space = false;
@@ -36,7 +36,7 @@ const byId = id => els.find(e => e.id === id);
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const chosen = () => els.filter(e => sel.has(e.id));
 
-/* ---------- Zeichnen ---------- */
+/* ---------- Drawing ---------- */
 
 function field(f, text, ph, cls = '') {
   const d = document.createElement('div');
@@ -55,14 +55,14 @@ function svgPath(d, sw) {
 }
 
 const imgUrl = src => `wb://app/boards/${board.id}/${src}`;
-/* Bilder, die in einer Karte stecken: höchstens so breit wie die Karte, unter jedem lässt sich weiterschreiben. */
+/* Pictures inside a card: at most as wide as the card, with room to write below each one. */
 function drawInner(el, n) {
   (el.imgs || []).forEach((im, i) => {
     const d = document.createElement('div'), img = new Image(), b = document.createElement('button');
     d.className = 'in'; d.style.width = im.w + 'px'; d.style.aspectRatio = im.w + '/' + im.h;
     img.draggable = false; img.alt = ''; img.onerror = () => d.classList.add('missing'); img.src = imgUrl(im.src);
-    b.className = 'out'; b.dataset.act = 'out:' + i; b.tabIndex = -1; b.textContent = 'Herausnehmen';
-    d.append(img, b); n.append(d, field('after:' + i, im.t, 'Hier weiterschreiben …', 'after' + (i === el.imgs.length - 1 ? ' end' : '')));
+    b.className = 'out'; b.dataset.act = 'out:' + i; b.tabIndex = -1; b.textContent = tr('Take out');
+    d.append(img, b); n.append(d, field('after:' + i, im.t, tr('Keep writing here …'), 'after' + (i === el.imgs.length - 1 ? ' end' : '')));
   });
 }
 
@@ -75,29 +75,29 @@ function draw(el) {
     let img = n.firstChild;
     if (!img) {
       img = new Image(); img.draggable = false; img.alt = '';
-      img.onerror = () => { n.classList.add('missing'); img.style.visibility = 'hidden'; };
+      img.onerror = () => { n.dataset.missing = tr('Picture missing'); n.classList.add('missing'); img.style.visibility = 'hidden'; };
       n.append(img);
     }
     const src = imgUrl(el.src);
     if (img.src !== src) img.src = src;
-  } else if (el.type === 'note') n.replaceChildren(field('text', el.text, 'Notiz …'));
-  else if (el.type === 'text') n.replaceChildren(field('text', el.text, 'Text …'));
+  } else if (el.type === 'note') n.replaceChildren(field('text', el.text, tr('Note …')));
+  else if (el.type === 'text') n.replaceChildren(field('text', el.text, tr('Text …')));
   else if (el.type === 'pin') {
     const b = document.createElement('div');
     b.className = 'num'; b.textContent = el.done ? '✓' : el.n;
-    n.replaceChildren(b, field('text', el.text, 'Was ändern?'));
+    n.replaceChildren(b, field('text', el.text, tr('What should change?')));
     n.classList.toggle('blank', !el.text);
   } else if (el.type === 'todo') {
-    n.replaceChildren(field('title', el.title, 'Titel …', 'title'));
+    n.replaceChildren(field('title', el.title, tr('Title …'), 'title'));
     el.items.forEach((it, i) => {
       const r = document.createElement('div'), cb = document.createElement('button');
       r.className = 'row' + (it.d ? ' on' : '');
       cb.className = 'cb'; cb.dataset.act = 'check:' + i; cb.tabIndex = -1;
       cb.setAttribute('role', 'checkbox'); cb.setAttribute('aria-checked', !!it.d);
-      r.append(cb, field('item:' + i, it.t, 'Aufgabe …')); n.append(r);
+      r.append(cb, field('item:' + i, it.t, tr('Task …'))); n.append(r);
     });
     const add = document.createElement('button');
-    add.className = 'add'; add.dataset.act = 'add'; add.tabIndex = -1; add.textContent = 'Punkt hinzufügen';
+    add.className = 'add'; add.dataset.act = 'add'; add.tabIndex = -1; add.textContent = tr('Add item');
     n.append(add);
   }
   if (CARDS.includes(el.type)) drawInner(el, n);
@@ -151,7 +151,7 @@ function applyView() {
   chrome();
 }
 
-/* Auswahlrahmen, Griffe, Leiste, Knopfzustände */
+/* Selection frame, handles, toolbar, button states */
 function chrome() {
   over.replaceChildren();
   const list = chosen();
@@ -196,15 +196,15 @@ function drawBar(list) {
   if (key !== barKey) {
     barKey = key;
     let h = '';
-    if (pins) h += `<button data-b="done">${done ? 'Wieder offen' : 'Erledigt'}</button><i></i>`;
+    if (pins) h += `<button data-b="done">${tr(done ? 'Not done' : 'Done')}</button><i></i>`;
     if (toolColor || colorable.length) {
-      h += COLORS.map(([c, name]) => `<button class="sw" data-c="${c}" aria-pressed="${c === cur}" aria-label="${name}" title="${name}" style="--sw:var(--${asNote ? 'n' : 's'}-${c})"></button>`).join('');
+      h += COLORS.map(([c, name]) => `<button class="sw" data-c="${c}" aria-pressed="${c === cur}" aria-label="${tr(name)}" title="${tr(name)}" style="--sw:var(--${asNote ? 'n' : 's'}-${c})"></button>`).join('');
     }
     if (list.length) {
       if (colorable.length) h += '<i></i>';
-      if (scaled) h += '<button data-b="small" title="Kleiner">A−</button><button data-b="big" title="Größer">A+</button><i></i>';
-      h += '<button data-b="front" title="Ganz nach vorne">Vorne</button><button data-b="back" title="Ganz nach hinten">Hinten</button><i></i>'
-        + '<button data-b="dup" title="Strg+D">Duplizieren</button><button data-b="del" title="Entf">Löschen</button>';
+      if (scaled) h += `<button data-b="small" title="${tr('Smaller')}">A−</button><button data-b="big" title="${tr('Bigger')}">A+</button><i></i>`;
+      h += `<button data-b="front" title="${tr('Bring to front')}">${tr('Front')}</button><button data-b="back" title="${tr('Send to back')}">${tr('Back')}</button><i></i>`
+        + `<button data-b="dup" title="${tr('Ctrl+D')}">${tr('Duplicate')}</button><button data-b="del" title="${tr('Del')}">${tr('Delete')}</button>`;
     }
     bar.innerHTML = h;
   }
@@ -218,7 +218,7 @@ function drawBar(list) {
   bar.style.left = clamp((r.x + r.w / 2) * v.z + v.x - bw / 2, 92, Math.max(92, innerWidth - bw - 12)) + 'px';
 }
 
-/* ---------- Verlauf und Speichern ---------- */
+/* ---------- History and saving ---------- */
 
 function commit() {
   const s = JSON.stringify(els);
@@ -241,10 +241,10 @@ async function save() {
   const st = $('#status');
   try {
     await wb.write(snapshot());
-    st.textContent = 'Gespeichert'; st.className = '';
+    st.textContent = tr('Saved'); st.className = '';
     return true;
   } catch {
-    dirty = true; st.textContent = 'Speichern fehlgeschlagen – neuer Versuch läuft'; st.className = 'bad';
+    dirty = true; st.textContent = tr('Saving failed, trying again'); st.className = 'bad';
     saveTimer = setTimeout(save, 4000);
     return false;
   }
@@ -271,7 +271,7 @@ async function switchTo(fn) {
   if (switching) return; switching = true; drop();
   try {
     if (editing) endEdit();
-    if (!await save()) { toast('Das aktuelle Board konnte nicht gespeichert werden.'); return; }
+    if (!await save()) { toast(tr('The current board could not be saved.')); return; }
     await fn();
   } finally { switching = false; }
 }
@@ -283,10 +283,10 @@ async function fillBoards() {
     const r = document.createElement('div'); r.className = 'brow' + (b.id === board.id ? ' cur' : '');
     const o = document.createElement('button'), t = document.createElement('b'), s = document.createElement('small'), d = document.createElement('button');
     o.className = 'open'; t.textContent = b.name;
-    s.textContent = (b.changed ? new Date(b.changed).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' : '') + (b.count === 1 ? '1 Element' : b.count + ' Elemente');
+    s.textContent = (b.changed ? new Date(b.changed).toLocaleString(german ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' : '') + (b.count === 1 ? tr('1 item') : tr('{} items', b.count));
     o.append(t, s);
-    o.onclick = () => { closePops(); if (b.id !== board.id) switchTo(async () => { const x = await wb.read(b.id); x ? openBoard(x) : toast('Dieses Board lässt sich nicht öffnen.'); }); };
-    d.className = 'del'; d.title = 'Board löschen'; d.setAttribute('aria-label', b.name + ' löschen');
+    o.onclick = () => { closePops(); if (b.id !== board.id) switchTo(async () => { const x = await wb.read(b.id); x ? openBoard(x) : toast(tr('This board cannot be opened.')); }); };
+    d.className = 'del'; d.title = tr('Delete board'); d.setAttribute('aria-label', tr('Delete {}', b.name));
     d.innerHTML = '<svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.500 6l.7 10h7.600l.7-10"/></svg>';
     d.onclick = () => removeBoard(b);
     r.append(o, d); return r;
@@ -295,18 +295,18 @@ async function fillBoards() {
 async function removeBoard(b) {
   try {
     if (!await wb.trash(b.id, b.name)) return;
-  } catch { toast('Das Board konnte nicht gelöscht werden.'); return; }
+  } catch { toast(tr('The board could not be deleted.')); return; }
   if (b.id === board.id) {
     clearTimeout(saveTimer); dirty = false;
     const rest = await wb.list(), next = rest[0] && await wb.read(rest[0].id);
-    next ? openBoard(next) : await newBoard('Mein Board');
+    next ? openBoard(next) : await newBoard(tr('My board'));
   }
   fillBoards();
 }
 
-/* ---------- Text bearbeiten ---------- */
+/* ---------- Editing text ---------- */
 
-/* f = Feld, start = Schreibmarke an den Anfang statt ans Ende. Ohne f geht es unten in der Karte weiter. */
+/* f = field, start = put the caret at the beginning instead of the end. Without f, writing continues at the bottom of the card. */
 function startEdit(el, f, start) {
   if (!f && el.type === 'note' && el.imgs?.length) f = 'after:' + (el.imgs.length - 1);
   if (editing && editing !== el.id) endEdit();
@@ -319,7 +319,7 @@ function caret(t, start) {
   const r = document.createRange(); r.selectNodeContents(t); r.collapse(!!start);
   const s = getSelection(); s.removeAllRanges(); s.addRange(r);
 }
-/* Text vor und nach der Schreibmarke (oder einer anderen Stelle) in einem Feld. */
+/* Text before and after the caret (or another position) in a field. */
 function around(f, node, off) {
   const r = document.createRange(); r.selectNodeContents(f); r.setEnd(node, off);
   const all = plain(f), n = plain(r.cloneContents()).length;
@@ -371,7 +371,7 @@ world.addEventListener('keydown', e => {
   else if (e.key === 'ArrowUp' && i >= 0) { e.preventDefault(); readFields(el); startEdit(el, i ? 'item:' + (i - 1) : 'title'); }
 });
 
-/* Mit den Pfeiltasten über ein Bild hinweg in den Text darüber oder darunter. */
+/* Arrow keys jump across a picture into the text above or below it. */
 function hop(e) {
   const down = e.key === 'ArrowDown' || e.key === 'ArrowRight', up = e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'Backspace';
   const s = getSelection(), f = e.target;
@@ -383,7 +383,7 @@ function hop(e) {
   e.preventDefault(); to.focus(); caret(to, down); return true;
 }
 
-/* ---------- Elemente anlegen ---------- */
+/* ---------- Adding elements ---------- */
 
 const nextPin = () => 1 + els.reduce((m, e) => e.type === 'pin' ? Math.max(m, e.n) : m, 0);
 function add(el) { els.push(el); draw(el); nodes.get(el.id).style.zIndex = els.length - 1; return el; }
@@ -408,7 +408,7 @@ function measure(blob) {
     i.src = u;
   });
 }
-/* Karte unter einem Bildschirmpunkt; skip = Elemente, die gerade gezogen werden. */
+/* Card below a point on the screen; skip = elements that are being dragged. */
 function cardAt(cx, cy, skip = new Set()) {
   for (const n of document.elementsFromPoint(cx, cy)) {
     const id = n.closest?.('.el')?.dataset.id, el = id && byId(id);
@@ -417,7 +417,7 @@ function cardAt(cx, cy, skip = new Set()) {
   }
   return null;
 }
-/* Beim Schreiben kommt das Bild an die Schreibmarke, beim Ziehen zwischen die Zeilen, über denen losgelassen wird, sonst ans Ende. */
+/* While writing, the picture goes to the caret; when dragged, between the lines where it is dropped; otherwise to the end. */
 function putInCard(card, imgs, x, y) {
   const k = card.k || 1, n = nodes.get(card.id), live = editing === card.id && n.contains(document.activeElement) && document.activeElement.dataset.f;
   let f, cut = null;
@@ -439,13 +439,13 @@ function putInCard(card, imgs, x, y) {
     if (tail) add[add.length - 1].t = tail;
   }
   card.imgs = [...old.slice(0, at), ...add, ...old.slice(at)];
-  // Karte so weit verbreitern, dass das Bild erkennbar bleibt.
+  // Widen the card enough to keep the picture recognizable.
   card.w = Math.max(card.w, Math.min(460, Math.max(...card.imgs.map(i => i.w)) + 32));
   sel = new Set([card.id]);
   if (live) startEdit(card, 'after:' + (at + add.length - 1), true); else draw(card);
   commit(); chrome();
 }
-/* Teilt den Text eines Feldes am Ende der Zeile, die auf Bildschirmhöhe y liegt. */
+/* Splits the text of a field at the end of the line at screen height y. */
 function lineBelow(f, y) {
   const t = plain(f), node = f.firstChild, r = document.createRange();
   if (!node || node.nodeType !== 3) return [t, ''];
@@ -458,7 +458,7 @@ function lineBelow(f, y) {
 }
 function takeOut(el, i) {
   const im = el.imgs.splice(i, 1)[0], k = el.k || 1, r = bounds(el), join = (a, b) => [a, b].filter(Boolean).join('\n');
-  // Der Text unter dem Bild bleibt in der Karte.
+  // The text below the picture stays in the card.
   if (im.t) { if (i) el.imgs[i - 1].t = join(el.imgs[i - 1].t, im.t); else if (el.type === 'note') el.text = join(el.text, im.t); else if (el.imgs[0]) el.imgs[0].t = join(im.t, el.imgs[0].t); else el.items.push({ t: im.t, d: 0 }); }
   const n = add({ id: uid(), type: 'image', x: r.x + r.w + 24 / v.z, y: r.y, w: im.w * k, h: im.h * k, src: im.src });
   draw(el); sel = new Set([n.id]); commit(); chrome();
@@ -469,9 +469,9 @@ async function addImages(blobs, at, centered, card, spot) {
   let x = at.x, y = at.y, rowH = 0, col = 0;
   for (const b of blobs) {
     const ext = EXT[b.type], size = ext && await measure(b);
-    if (!size) { bad.push(b.name || 'Bild'); continue; }
+    if (!size) { bad.push(b.name || tr('Picture')); continue; }
     let src;
-    try { src = await wb.saveImage(target, ext, new Uint8Array(await b.arrayBuffer())); } catch { bad.push(b.name || 'Bild'); continue; }
+    try { src = await wb.saveImage(target, ext, new Uint8Array(await b.arrayBuffer())); } catch { bad.push(b.name || tr('Picture')); continue; }
     if (board.id !== target) return;
     const f = Math.min(1, innerWidth * .6 / size.w, innerHeight * .6 / size.h) / v.z, w = size.w * f, h = size.h * f;
     if (card) { made.push({ w, h, src }); continue; }
@@ -481,15 +481,15 @@ async function addImages(blobs, at, centered, card, spot) {
     x += w + 24 / v.z; rowH = Math.max(rowH, h); col++;
   }
   if (card && made.length) {
-    const now = byId(card.id);   // nach Rückgängig kann es ein neues Objekt sein
+    const now = byId(card.id);   // after an undo it can be a new object
     if (now) putInCard(now, made, spot?.x, spot?.y); else for (const m of made) add({ id: uid(), type: 'image', x: at.x, y: at.y, ...m });
     commit();
   } else if (made.length) { sel = new Set(made.map(e => e.id)); setTool('select'); commit(); }
   chrome();
-  if (bad.length) toast(bad.length === 1 ? `„${bad[0]}“ ist kein unterstütztes Bild.` : `${bad.length} Dateien sind keine unterstützten Bilder.`);
+  if (bad.length) toast(bad.length === 1 ? tr('“{}” is not a supported picture.', bad[0]) : tr('{} files are not supported pictures.', bad.length));
 }
 
-/* Liest Dateien, Bildadressen oder Text aus Drag-and-drop bzw. Zwischenablage. */
+/* Reads files, picture addresses or text from drag and drop or the clipboard. */
 async function take(dt, at, centered, card, spot) {
   const own = dt.getData('application/x-whiteboard');
   if (own) return pasteOwn(own, at);
@@ -507,14 +507,14 @@ async function take(dt, at, centered, card, spot) {
         if (m) blob = new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] });
       } else { const r = await wb.fetchImage(u); if (r) blob = new Blob([r.bytes], { type: r.type }); }
       if (blob) return addImages([blob], at, centered, card, spot);
-    } catch { /* dann als Text übernehmen */ }
+    } catch { /* then use it as text */ }
   }
   const t = (text || link || '').trim();
   if (t) {
     const n = make('note', at.x, at.y, { text: t });
     if (t.length > 400) n.w = 420;
     draw(n); sel = new Set([n.id]); setTool('select'); commit(); chrome();
-  } else toast('Hier ist nichts dabei, das sich einfügen lässt.');
+  } else toast(tr('There is nothing here that can be pasted.'));
 }
 
 async function pasteOwn(json, at) {
@@ -527,7 +527,7 @@ async function pasteOwn(json, at) {
         const r = await fetch(`wb://app/boards/${d.board}/${p.src}`);
         if (!r.ok) continue;
         p.src = await wb.saveImage(target, p.src.split('.').pop(), new Uint8Array(await r.arrayBuffer()));
-      } catch { /* Bild fehlt: Platzhalter bleibt sichtbar */ }
+      } catch { /* picture missing: the placeholder stays visible */ }
     }
     if (board.id !== target) return;
   }
@@ -548,7 +548,7 @@ function remove() {
   if (editing) editing = null;
   const n = sel.size;
   els = els.filter(e => !sel.has(e.id)); sel.clear(); renderAll(); commit(); view.focus();
-  toast((n === 1 ? 'Gelöscht.' : n + ' Elemente gelöscht.') + ' Strg+Z holt es zurück.');
+  toast(n === 1 ? tr('Deleted. Ctrl+Z brings it back.') : tr('{} items deleted. Ctrl+Z brings them back.', n));
 }
 function order(front) {
   const move = new Set(sel);
@@ -557,7 +557,7 @@ function order(front) {
   els = front ? [...b, ...a] : [...a, ...b]; renderAll(); commit();
 }
 
-/* Was auf einem Bild liegt (Nummern, Pfeile, Notizen …), geht beim Verschieben und Skalieren mit. */
+/* What lies on a picture (numbers, arrows, notes …) moves and scales with it. */
 function riders(img) {
   if (img.type !== 'image') return [];
   const i = bounds(img), at = els.indexOf(img);
@@ -568,12 +568,12 @@ function riders(img) {
   });
 }
 
-/* ---------- Maus, Stift ---------- */
+/* ---------- Mouse, pen ---------- */
 
 let tap = { t: 0, x: 0, y: 0 };
 view.addEventListener('pointerdown', e => {
   closePops();
-  if (gesture) { if (!e.isPrimary) return; drop(); }   // Rest einer Bewegung, deren Loslassen nie ankam
+  if (gesture) { if (!e.isPrimary) return; drop(); }   // rest of a gesture whose release never arrived
   if (!document.hasFocus()) wb.focus();
   const node = e.target.closest('.el'), inEdit = node && editing === node.dataset.id;
   const pan = e.button === 1 || e.button === 2 || space;
@@ -627,7 +627,7 @@ view.addEventListener('pointerdown', e => {
 
 view.addEventListener('pointermove', e => {
   const g = gesture; if (!g) return;
-  // Keine Taste mehr gedrückt: Loslassen verpasst. Ein einzelnes solches Ereignis kann der Browser selbst erzeugen.
+  // No button pressed any more: the release was missed. The browser can create a single event like this by itself.
   if (!e.buttons) { g.idle = (g.idle || 0) + 1; if (g.idle > 2) drop(); return; }
   g.idle = 0;
   if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 3) return;
@@ -655,7 +655,7 @@ view.addEventListener('pointermove', e => {
   }
   if (g.kind === 'move') {
     for (const m of g.list) { m.el.x = m.x + dx; m.el.y = m.y + dy; place(m.el); }
-    // Nur lose Bilder gehen in eine Karte. Bilder mit Markierungen darauf bleiben eigenständig; Alt schaltet es ab.
+    // Only loose pictures go into a card. Pictures with marks on them stay separate; Alt turns this off.
     const loose = !e.altKey && g.list.every(m => m.el.type === 'image');
     setTarget(g, loose ? cardAt(e.clientX, e.clientY, new Set(g.list.map(m => m.el.id))) : null);
     return chrome();
@@ -667,7 +667,7 @@ view.addEventListener('pointermove', e => {
     sel = new Set(g.keep);
     for (const el of els) {
       const r = bounds(el);
-      // Große Bilder erst bei voller Umrandung greifen, sonst genügt Berührung.
+      // Pictures have to be fully enclosed, for everything else touching is enough.
       const hit = el.type === 'image' ? r.x >= m.x && r.y >= m.y && r.x + r.w <= m.x + m.w && r.y + r.h <= m.y + m.h
         : r.x < m.x + m.w && r.x + r.w > m.x && r.y < m.y + m.h && r.y + r.h > m.y;
       if (hit) sel.add(el.id);
@@ -723,7 +723,7 @@ function finish(e) {
   if (g.kind === 'edit') return startEdit(g.el, g.f);
   if ((g.kind === 'arrow' || g.kind === 'rect')) {
     const s = g.kind === 'arrow' ? Math.hypot(g.el.dx, g.el.dy) : Math.max(g.el.w, g.el.h);
-    if (s * v.z < 6) { els = els.filter(x => x !== g.el); renderAll(); if (!off) toast('Zum Zeichnen klicken und ziehen.'); return; }
+    if (s * v.z < 6) { els = els.filter(x => x !== g.el); renderAll(); if (!off) toast(tr('Click and drag to draw.')); return; }
     sel = new Set([g.el.id]); setTool('select');
   }
   if (g.kind === 'move' && card) {
@@ -737,18 +737,18 @@ function finish(e) {
 }
 view.addEventListener('pointerup', finish);
 view.addEventListener('pointercancel', finish);
-/* Beim Wechsel in ein anderes Fenster kommt das Loslassen der Maus nicht mehr an. Ohne Abschluss bliebe
-   die Bewegung offen und das Board nähme keine Eingaben mehr an. */
-function drop() { if (gesture) finish({ type: 'abbruch' }); }
+/* When switching to another window, the release of the mouse never arrives. Without this, the gesture
+   would stay open and the board would not accept any input. */
+function drop() { if (gesture) finish({ type: 'cancel' }); }
 addEventListener('blur', drop);
 document.addEventListener('visibilitychange', () => { if (document.hidden) drop(); });
-/* Beim Zurückkommen dort weiterschreiben, wo man war. */
+/* After coming back, continue writing in the same place. */
 addEventListener('focus', () => {
   const n = editing && nodes.get(editing);
   if (n && !n.contains(document.activeElement)) startEdit(byId(editing));
 });
-/* Der Browser rollt die Fläche, wenn beim Schreiben die Schreibmarke unten hinausläuft. Als Verschiebung des
-   Boards übernehmen, sonst liegt danach alles neben der Maus. */
+/* The browser scrolls the area when the caret leaves it at the bottom. Turn that into moving the board,
+   otherwise everything would be offset from the mouse afterwards. */
 view.addEventListener('scroll', () => {
   const x = view.scrollLeft, y = view.scrollTop; if (!x && !y) return;
   view.scrollTo(0, 0); v.x -= x; v.y -= y; applyView(); touch();
@@ -785,9 +785,9 @@ view.addEventListener('wheel', e => {
   zoomAt(v.z * Math.exp(-clamp(e.deltaY, -120, 120) * (e.ctrlKey ? .01 : .0016)), e.clientX, e.clientY);
 }, { passive: false });
 
-/* ---------- Werkzeuge und Knöpfe ---------- */
+/* ---------- Tools and buttons ---------- */
 
-$('#tools').innerHTML = TOOLS.map(([id, name, d], i) => `<button data-t="${id}" aria-pressed="false" title="${name} (${i === 9 ? 0 : i + 1})"><svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>${name}</button>`).join('');
+$('#tools').innerHTML = TOOLS.map(([id, name, d], i) => `<button data-t="${id}" aria-pressed="false" title="${tr(name)} (${i === 9 ? 0 : i + 1})"><svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>${tr(name)}</button>`).join('');
 function cursor() { view.dataset.cur = gesture?.kind === 'pan' ? 'grabbing' : space ? 'hand' : tool !== 'select' ? 'draw' : ''; }
 function setTool(t) {
   if (t === 'image') { $('#file').click(); return; }
@@ -842,7 +842,7 @@ function rename() {
   if (!n || n === board.name) return;
   board.name = n; $('#boardName').textContent = n; document.title = n + ' – Whiteboard'; touch();
 }
-// Nur den Namen in der Zeile ändern: Ein Neuaufbau der Liste würde den Klick verschlucken, der gerade ein Board öffnet.
+// Only change the name in the row: rebuilding the list would swallow the click that is opening a board.
 $('#rename').addEventListener('change', () => { rename(); const b = $('.brow.cur b'); if (b) b.textContent = board.name; });
 $('#rename').addEventListener('keydown', e => { if (e.key === 'Enter') { closePops(); view.focus(); } });
 $('#newBoard').onclick = () => { closePops(); switchTo(async () => {
@@ -850,12 +850,12 @@ $('#newBoard').onclick = () => { closePops(); switchTo(async () => {
   await newBoard('Board ' + i);
 }); };
 
-/* ---------- Weitergeben ---------- */
+/* ---------- Sharing ---------- */
 
 const dataUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
 async function toPng(list) {
   const r = union(list), pad = 32, W = r.w + 2 * pad, H = r.h + 2 * pad;
-  // Maßstab so, dass Bilder und Text scharf bleiben, aber die Fläche beherrschbar ist.
+  // Scale that keeps pictures and text sharp without making the canvas too large.
   const small = Math.min(...list.map(e => e.k || 1), 1), s = Math.min(2 / small, 8000 / Math.max(W, H), Math.sqrt(4e7 / (W * H)));
   const css = await (await fetch('board.css')).text(), root = document.createElement('div');
   root.dataset.theme = document.documentElement.dataset.theme;
@@ -883,7 +883,7 @@ const below = e => (e.imgs || []).map(i => (i.t || '').trim());
 function toText(list) {
   const out = [], mark = d => d ? '[x] ' : '[ ] ', cut = t => t.trim().replace(/\n/g, '\n    ');
   const pins = list.filter(e => e.type === 'pin').sort((a, b) => a.n - b.n);
-  if (pins.length) out.push(pins.map(p => `${p.n}. ${mark(p.done)}${cut(p.text) || '(ohne Text)'}`).join('\n'));
+  if (pins.length) out.push(pins.map(p => `${p.n}. ${mark(p.done)}${cut(p.text) || tr('(no text)')}`).join('\n'));
   for (const t of list.filter(e => e.type === 'todo')) {
     const l = [t.title.trim(), ...t.items.filter(i => i.t.trim()).map(i => '- ' + mark(i.d) + cut(i.t)), ...below(t)].filter(Boolean);
     if (l.length) out.push(l.join('\n'));
@@ -897,24 +897,24 @@ $('#share').addEventListener('click', async e => {
   const a = e.target.dataset.share; if (!a) return;
   closePops();
   const list = sel.size ? chosen() : els;
-  if (!list.length) return toast('Das Board ist noch leer.');
+  if (!list.length) return toast(tr('The board is still empty.'));
   if (a === 'text') {
-    const t = toText(list); if (!t) return toast('Hier steht noch kein Text.');
-    await wb.copyText(t); return toast('Text kopiert.');
+    const t = toText(list); if (!t) return toast(tr('There is no text here yet.'));
+    await wb.copyText(t); return toast(tr('Text copied.'));
   }
-  toast('Bild wird erstellt …');
+  toast(tr('Creating the picture …'));
   try {
     const png = await toPng(list);
-    if (a === 'copy') toast(await wb.copyImage(png) ? 'Bild kopiert.' : 'Das Bild konnte nicht kopiert werden.');
-    else { hideToast(); if (await wb.exportSave(board.name, png)) toast('Bild gespeichert.'); }
-  } catch (err) { console.error(err); toast('Das Bild konnte nicht erstellt werden.'); }
+    if (a === 'copy') toast(await wb.copyImage(png) ? tr('Picture copied.') : tr('The picture could not be copied.'));
+    else { hideToast(); if (await wb.exportSave(board.name, png)) toast(tr('Picture saved.')); }
+  } catch (err) { console.error(err); toast(tr('The picture could not be created.')); }
 });
 
 let toastTimer = 0;
 function hideToast() { $('#toast').hidden = true; }
 function toast(t) { const n = $('#toast'); n.textContent = t; n.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 3500); }
 
-/* ---------- Tastatur, Zwischenablage, Drag-and-drop ---------- */
+/* ---------- Keyboard, clipboard, drag and drop ---------- */
 
 const typing = () => editing || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
 addEventListener('keydown', e => {
@@ -958,7 +958,7 @@ addEventListener('cut', e => { if (copy(e)) remove(); });
 addEventListener('paste', e => {
   const d = e.clipboardData, at = mouse ? toWorld(mouse.x, mouse.y) : middle();
   if (typing()) {
-    // Beim Schreiben gehört Text ins Feld, ein Bild aber in die Karte (sonst neben das Element).
+    // While writing, text belongs in the field, but a picture goes into the card (or next to the element).
     const el = byId(editing);
     if (!el || !d.files.length || d.getData('text/plain').trim()) return;
     e.preventDefault();
@@ -975,7 +975,7 @@ addEventListener('drop', e => {
   e.preventDefault(); dragDepth = 0; document.body.classList.remove('dropping');
   const card = cardAt(e.clientX, e.clientY);
   if (editing && editing !== card?.id) endEdit();
-  if (!document.hasFocus()) wb.focus();   // sonst bleibt die Tastatur bei dem Fenster, aus dem gezogen wurde
+  if (!document.hasFocus()) wb.focus();   // otherwise the keyboard stays with the window the drag came from
   take(e.dataTransfer, toWorld(e.clientX, Math.max(44, e.clientY)), false, card, { x: e.clientX, y: e.clientY });
 });
 addEventListener('resize', chrome);
@@ -988,7 +988,7 @@ addEventListener('resize', chrome);
   const list = await wb.list(), want = readPref('board', '');
   const pick = list.find(b => b.id === want) || list[0];
   const b = pick && await wb.read(pick.id);
-  b ? openBoard(b) : await newBoard('Mein Board');
+  b ? openBoard(b) : await newBoard(tr('My board'));
   view.focus();
 })();
 function setToolQuiet() { document.querySelector('#tools [data-t="select"]').setAttribute('aria-pressed', 'true'); }

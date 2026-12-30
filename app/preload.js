@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer: ipc } = require('electron');
 
 contextBridge.exposeInMainWorld('wb', {
+  lang: process.argv.includes('--wb-lang=de') ? 'de' : 'en',
   list: () => ipc.invoke('boards:list'),
   read: id => ipc.invoke('boards:read', id),
   write: b => ipc.invoke('boards:write', b),

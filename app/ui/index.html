@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'">
@@ -9,54 +9,55 @@
 </head>
 <body>
 <header id="top">
-  <button id="boardBtn" aria-haspopup="true" aria-expanded="false" title="Boards anzeigen">
+  <button id="boardBtn" aria-haspopup="true" aria-expanded="false" title="Show boards">
     <span id="boardName">Board</span>
     <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
   </button>
   <span id="status" role="status"></span>
   <span class="grow"></span>
-  <button class="ic" id="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"><svg viewBox="0 0 20 20"><path d="M7 4 3.5 7.5 7 11M4 7.5h8a4.5 4.5 0 0 1 0 9H8"/></svg></button>
-  <button class="ic" id="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"><svg viewBox="0 0 20 20"><path d="m13 4 3.500 3.500L13 11M16 7.500H8a4.500 4.500 0 0 0 0 9h4"/></svg></button>
-  <button class="ic" id="theme" title="Hell / Dunkel" aria-label="Hell oder dunkel"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.500"/><path d="M10 3.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button>
-  <button id="shareBtn" aria-haspopup="true" aria-expanded="false">Weitergeben</button>
+  <button class="ic" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 20 20"><path d="M7 4 3.5 7.5 7 11M4 7.5h8a4.5 4.5 0 0 1 0 9H8"/></svg></button>
+  <button class="ic" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 20 20"><path d="m13 4 3.500 3.500L13 11M16 7.500H8a4.500 4.500 0 0 0 0 9h4"/></svg></button>
+  <button class="ic" id="theme" title="Light / dark" aria-label="Light or dark"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.500"/><path d="M10 3.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  <button id="shareBtn" aria-haspopup="true" aria-expanded="false">Share</button>
 </header>
 
 <main id="view" tabindex="-1">
   <div id="world"></div>
   <div id="over"></div>
   <div id="empty">
-    <strong>Zieh ein Bild hier rein</strong>
-    <span>oder füge einen Screenshot mit Strg+V ein. Doppelklick legt eine Notiz an.</span>
+    <strong>Drag a picture here</strong>
+    <span>or paste a screenshot with Ctrl+V. Double-click to write a note.</span>
   </div>
-  <div id="drop">Loslassen zum Einfügen</div>
+  <div id="drop">Drop to add</div>
 </main>
 
-<nav id="tools" aria-label="Werkzeuge"></nav>
-<div id="bar" role="toolbar" aria-label="Auswahl bearbeiten" hidden></div>
+<nav id="tools" aria-label="Tools"></nav>
+<div id="bar" role="toolbar" aria-label="Edit selection" hidden></div>
 
 <div id="zoom">
-  <button class="ic" id="zOut" title="Kleiner" aria-label="Verkleinern"><svg viewBox="0 0 20 20"><path d="M5 10h10"/></svg></button>
-  <button id="zVal" title="Auf 100 % (Strg+0)">100 %</button>
-  <button class="ic" id="zIn" title="Größer" aria-label="Vergrößern"><svg viewBox="0 0 20 20"><path d="M5 10h10M10 5v10"/></svg></button>
-  <button class="ic" id="zFit" title="Alles zeigen (Strg+1)" aria-label="Alles zeigen"><svg viewBox="0 0 20 20"><path d="M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4"/></svg></button>
+  <button class="ic" id="zOut" title="Smaller" aria-label="Zoom out"><svg viewBox="0 0 20 20"><path d="M5 10h10"/></svg></button>
+  <button id="zVal" title="Go to 100 % (Ctrl+0)">100 %</button>
+  <button class="ic" id="zIn" title="Bigger" aria-label="Zoom in"><svg viewBox="0 0 20 20"><path d="M5 10h10M10 5v10"/></svg></button>
+  <button class="ic" id="zFit" title="Show everything (Ctrl+1)" aria-label="Show everything"><svg viewBox="0 0 20 20"><path d="M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4"/></svg></button>
 </div>
 
 <section id="boards" class="pop" hidden aria-label="Boards">
-  <label for="rename">Name dieses Boards</label>
+  <label for="rename">Name of this board</label>
   <input id="rename" maxlength="80" autocomplete="off">
   <div id="boardList"></div>
-  <button id="newBoard" class="wide">Neues Board</button>
+  <button id="newBoard" class="wide">New board</button>
 </section>
 
-<section id="share" class="pop" hidden aria-label="Weitergeben">
-  <button data-share="save">Als Bild speichern …</button>
-  <button data-share="copy">Als Bild kopieren</button>
-  <button data-share="text">Notizen als Text kopieren</button>
-  <p>Ist etwas ausgewählt, wird nur die Auswahl weitergegeben.</p>
+<section id="share" class="pop" hidden aria-label="Share">
+  <button data-share="save">Save as picture …</button>
+  <button data-share="copy">Copy as picture</button>
+  <button data-share="text">Copy notes as text</button>
+  <p>If something is selected, only the selection is shared.</p>
 </section>
 
 <div id="toast" role="alert" hidden></div>
 <input type="file" id="file" accept="image/*" multiple hidden>
+<script src="text.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

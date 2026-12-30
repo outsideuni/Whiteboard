@@ -1,8 +1,9 @@
-# Eigene Boards und Exporte gehören nie ins Repository
+# Personal boards and exports never belong in the repository
 Boards/
 Exporte/
+Exports/
 
-# Gebautes und Pakete
+# Builds and packages
 fertig/
 dist/
 node_modules/

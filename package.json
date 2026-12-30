@@ -5,8 +5,8 @@
   "scripts": {
     "postinstall": "install-electron",
     "start": "electron app",
-    "dist": "powershell -NoProfile -ExecutionPolicy Bypass -File build/bauen.ps1 -Zip",
-    "test": "node test/test.mjs dist/test 9377 quelle"
+    "dist": "powershell -NoProfile -ExecutionPolicy Bypass -File build/build.ps1 -Zip",
+    "test": "node test/test.mjs dist/test 9377 source"
   },
   "devDependencies": {
     "electron": "45.8.2",

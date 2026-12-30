@@ -1,4 +1,4 @@
-// Gibt der Programmdatei Namen, Version und Symbol. Aufruf: node exe.mjs <resedit-Ordner> <exe> <ico> <version>
+// Gives the EXE its name, version and icon. Usage: node exe.mjs <resedit folder> <exe> <ico> <version>
 import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url'; import { createRequire } from 'module';
 const [, , dir, exe, ico, version] = process.argv;
 const main = createRequire(path.join(dir, 'x.js')).resolve(dir);

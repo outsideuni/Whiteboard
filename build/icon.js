@@ -1,8 +1,8 @@
-// Erzeugt app/icon.ico aus symbol.svg. Aufruf: electron.exe build/symbol.js
+// Creates app/icon.ico from icon.svg. Usage: electron.exe build/icon.js
 const { app, BrowserWindow } = require('electron'), fs = require('fs'), path = require('path');
-app.setPath('userData', path.join(require('os').tmpdir(), 'wb-symbol'));
+app.setPath('userData', path.join(require('os').tmpdir(), 'wb-icon'));
 app.whenReady().then(async () => {
-  const svg = fs.readFileSync(path.join(__dirname, 'symbol.svg')).toString('base64');
+  const svg = fs.readFileSync(path.join(__dirname, 'icon.svg')).toString('base64');
   const w = new BrowserWindow({ show: false });
   await w.loadURL('data:text/html,<p>');
   const sizes = [16, 24, 32, 48, 64, 128, 256];

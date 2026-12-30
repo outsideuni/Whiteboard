@@ -1,4 +1,4 @@
-// Hauptprozess: Fenster, Dateien, Zwischenablage. Alles bleibt lokal auf dem Rechner.
+// Main process: window, files, clipboard. Everything stays on this computer.
 const { app, BrowserWindow, ipcMain, protocol, dialog, shell, clipboard, nativeImage, net } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -6,10 +6,13 @@ const crypto = require('crypto');
 
 if (process.env.WB_USERDATA) app.setPath('userData', process.env.WB_USERDATA);
 
-// Boards liegen neben dem Programmordner, damit ein Neubau der App sie nie anfasst.
+const GERMAN = (process.env.WB_LANG || require('./package.json').language) === 'de';
+const tr = (en, de) => GERMAN ? de : en;
+
+// Boards are kept next to the program folder, so replacing the app never touches them.
 const ROOT = app.isPackaged ? path.resolve(path.dirname(process.execPath), '..') : path.resolve(__dirname, '..');
 const BOARDS = process.env.WB_BOARDS || path.join(ROOT, 'Boards');
-const EXPORTS = path.join(ROOT, 'Exporte');
+const EXPORTS = path.join(ROOT, tr('Exports', 'Exporte'));
 
 const TYPES = {
   html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8',
@@ -19,7 +22,7 @@ const TYPES = {
 const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'svg', 'ico'];
 const MAX_REMOTE = 60 * 1024 * 1024;
 
-// Verdeckte Fenster nicht einfrieren: Sonst kann das Board nach dem Zurückwechseln stehen bleiben.
+// Do not freeze covered windows: the board could stay stuck after switching back.
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 let win = null;
@@ -29,7 +32,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 const boardDir = id => {
-  if (!/^[a-z0-9-]{1,64}$/i.test(String(id))) throw new Error('Ungültige Board-ID');
+  if (!/^[a-z0-9-]{1,64}$/i.test(String(id))) throw new Error('Invalid board ID');
   return path.join(BOARDS, id);
 };
 
@@ -39,12 +42,12 @@ function readBoard(id) {
     try {
       const b = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
       if (b && Array.isArray(b.els)) return { ...b, id };
-    } catch { /* nächste Datei versuchen */ }
+    } catch { /* try the next file */ }
   }
   return null;
 }
 
-// Erst vollständig in eine Nebendatei schreiben, dann tauschen: ein Absturz zerstört kein Board.
+// Write a complete second file first, then swap: a crash never destroys a board.
 function writeBoard(board) {
   const dir = boardDir(board.id);
   fs.mkdirSync(dir, { recursive: true });
@@ -72,9 +75,9 @@ ipcMain.on('boards:write-sync', (e, b) => {
 });
 ipcMain.handle('boards:trash', async (_e, id, name) => {
   const { response } = await dialog.showMessageBox(win, {
-    type: 'question', buttons: ['In den Papierkorb', 'Abbrechen'], defaultId: 1, cancelId: 1, noLink: true,
-    title: 'Board löschen', message: `„${name}“ löschen?`,
-    detail: 'Das Board und seine Bilder kommen in den Windows-Papierkorb.'
+    type: 'question', buttons: [tr('Move to Recycle Bin', 'In den Papierkorb'), tr('Cancel', 'Abbrechen')], defaultId: 1, cancelId: 1, noLink: true,
+    title: tr('Delete board', 'Board löschen'), message: tr(`Delete “${name}”?`, `„${name}“ löschen?`),
+    detail: tr('The board and its pictures go to the Windows Recycle Bin.', 'Das Board und seine Bilder kommen in den Windows-Papierkorb.')
   });
   if (response !== 0) return false;
   await shell.trashItem(boardDir(id));
@@ -83,7 +86,7 @@ ipcMain.handle('boards:trash', async (_e, id, name) => {
 
 ipcMain.handle('image:save', async (_e, id, ext, bytes) => {
   ext = String(ext).toLowerCase();
-  if (!IMAGE_EXT.includes(ext)) throw new Error('Bildformat nicht unterstützt');
+  if (!IMAGE_EXT.includes(ext)) throw new Error('Picture format not supported');
   const dir = boardDir(id);
   await fs.promises.mkdir(dir, { recursive: true });
   const name = crypto.randomUUID() + '.' + ext;
@@ -91,7 +94,7 @@ ipcMain.handle('image:save', async (_e, id, ext, bytes) => {
   return name;
 });
 
-// Bild, das aus dem Browser gezogen wurde und nur als Adresse ankommt.
+// Picture dragged from the browser that arrives only as an address.
 ipcMain.handle('image:fetch', async (_e, url) => {
   if (!/^https?:\/\//i.test(url)) return null;
   const r = await net.fetch(url, { signal: AbortSignal.timeout(20000), credentials: 'omit' });
@@ -106,8 +109,8 @@ ipcMain.handle('export:save', async (_e, name, bytes) => {
   fs.mkdirSync(EXPORTS, { recursive: true });
   const safe = String(name).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim() || 'Whiteboard';
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
-    title: 'Board als Bild speichern', defaultPath: path.join(EXPORTS, safe + '.png'),
-    filters: [{ name: 'PNG-Bild', extensions: ['png'] }]
+    title: tr('Save board as picture', 'Board als Bild speichern'), defaultPath: path.join(EXPORTS, safe + '.png'),
+    filters: [{ name: tr('PNG picture', 'PNG-Bild'), extensions: ['png'] }]
   });
   if (canceled || !filePath) return null;
   await fs.promises.writeFile(filePath, Buffer.from(bytes));
@@ -141,34 +144,34 @@ function serve(request) {
   } else if (parts.length === 1 && /^[a-z]+\.(html|js|css)$/.test(parts[0])) {
     file = path.join(__dirname, 'ui', parts[0]);
   }
-  if (!file) return new Response('Nicht gefunden', { status: 404 });
+  if (!file) return new Response('Not found', { status: 404 });
   return fs.promises.readFile(file).then(
     data => new Response(data, { headers: { 'content-type': TYPES[file.split('.').pop().toLowerCase()] } }),
-    () => new Response('Nicht gefunden', { status: 404 })
+    () => new Response('Not found', { status: 404 })
   );
 }
 
 const stateFile = () => path.join(app.getPath('userData'), 'fenster.json');
 function createWindow() {
   let s = {};
-  try { s = JSON.parse(fs.readFileSync(stateFile(), 'utf8')); } catch { /* erster Start */ }
+  try { s = JSON.parse(fs.readFileSync(stateFile(), 'utf8')); } catch { /* first start */ }
   win = new BrowserWindow({
     width: s.width || 1360, height: s.height || 860, minWidth: 760, minHeight: 520,
     title: 'Whiteboard', icon: path.join(__dirname, 'icon.ico'), show: false,
     backgroundColor: '#eceff1', titleBarStyle: 'hidden', titleBarOverlay: overlay(false),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false, additionalArguments: ['--wb-lang=' + tr('en', 'de')] }
   });
   if (s.max) win.maximize();
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.on('close', () => {
-    try { fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), max: win.isMaximized() })); } catch { /* unwichtig */ }
+    try { fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), max: win.isMaximized() })); } catch { /* not important */ }
   });
   win.on('closed', () => { win = null; });
-  // Nach dem Zurückwechseln muss die Tastatur im Board ankommen, nicht nur im Fensterrahmen.
+  // After switching back, the keyboard has to reach the board, not just the window frame.
   win.on('focus', takeKeys); win.on('restore', takeKeys);
-  // Stürzt die Oberfläche ab, neu laden statt ein totes Fenster zu zeigen. Gespeichert wird laufend.
+  // If the interface crashes, reload it instead of showing a dead window. Boards are saved all the time.
   let crashes = 0;
   win.webContents.on('render-process-gone', (_e, d) => { if (d.reason !== 'clean-exit' && win && crashes++ < 5) win.loadURL('wb://app/index.html'); });
   win.loadURL('wb://app/index.html');
