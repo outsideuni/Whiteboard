@@ -1,0 +1,15 @@
+{
+  "name": "whiteboard-build",
+  "private": true,
+  "description": "Build tools for Whiteboard. The app itself is in app/",
+  "scripts": {
+    "postinstall": "install-electron",
+    "start": "electron app",
+    "dist": "powershell -NoProfile -ExecutionPolicy Bypass -File build/bauen.ps1 -Zip",
+    "test": "node test/test.mjs dist/test 9377 quelle"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "resedit": "1.7.2"
+  }
+}

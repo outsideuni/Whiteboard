@@ -1,0 +1,8 @@
+{
+  "name": "whiteboard",
+  "productName": "Whiteboard",
+  "version": "1.1.0",
+  "description": "Einfaches Whiteboard für Notizen mit Bildern",
+  "author": "Unimotions",
+  "main": "main.js"
+}

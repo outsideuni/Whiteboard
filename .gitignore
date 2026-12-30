@@ -1,0 +1,9 @@
+# Eigene Boards und Exporte gehören nie ins Repository
+Boards/
+Exporte/
+
+# Gebautes und Pakete
+fertig/
+dist/
+node_modules/
+*.log
